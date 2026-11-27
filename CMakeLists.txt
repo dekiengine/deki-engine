@@ -83,6 +83,7 @@ list(APPEND DEKI_CORE_SOURCES
     src/FPSCounter.cpp
     src/LogSystem.cpp
     src/Time.cpp
+    src/Profiling.cpp
     src/Guid.cpp
     src/FileImage.cpp
     src/reflection/ComponentRegistry.cpp

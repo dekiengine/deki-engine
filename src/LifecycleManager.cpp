@@ -160,7 +160,7 @@ void LifecycleManager::EndDeferring()
 
 void LifecycleManager::ProcessInternalAwake(Scene* scene)
 {
-    DEKI_PROFILE_SCOPE_N("ProcessInternalAwake");
+    DEKI_PROFILE_SCOPE_C("lifecycle", "ProcessInternalAwake");
     if (!scene)
     {
         return;
@@ -207,7 +207,7 @@ void LifecycleManager::ProcessInternalAwake(Scene* scene)
 
 void LifecycleManager::ProcessAwake(Scene* scene)
 {
-    DEKI_PROFILE_SCOPE_N("ProcessAwake");
+    DEKI_PROFILE_SCOPE_C("lifecycle", "ProcessAwake");
     if (!scene)
     {
         return;
@@ -248,7 +248,7 @@ void LifecycleManager::ProcessAwake(Scene* scene)
 
 void LifecycleManager::ProcessStart(Scene* scene)
 {
-    DEKI_PROFILE_SCOPE_N("ProcessStart");
+    DEKI_PROFILE_SCOPE_C("lifecycle", "ProcessStart");
     if (!scene)
     {
         return;
@@ -289,7 +289,7 @@ void LifecycleManager::ProcessStart(Scene* scene)
 
 void LifecycleManager::ProcessUpdate(Scene* scene)
 {
-    DEKI_PROFILE_SCOPE_N("ProcessUpdate");
+    DEKI_PROFILE_SCOPE_C("lifecycle", "ProcessUpdate");
     if (!scene)
     {
         return;
@@ -374,7 +374,7 @@ static void RuntimeUpdateRecursive(Object* obj, float deltaTime)
 
 void LifecycleManager::ProcessRuntimeUpdate(Scene* scene, float deltaTime)
 {
-    DEKI_PROFILE_SCOPE_N("ProcessRuntimeUpdate");
+    DEKI_PROFILE_SCOPE_C("lifecycle", "ProcessRuntimeUpdate");
     if (!scene)
     {
         return;

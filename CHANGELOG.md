@@ -7,6 +7,12 @@ and package DLLs has its own numbered history in
 ## Unreleased
 
 ### Added
+- **Profiling scopes reach the editor's Profiler.** In the editor build
+  `DEKI_PROFILE_SCOPE`, `DEKI_PROFILE_SCOPE_N(name)` and the new
+  `DEKI_PROFILE_SCOPE_C(category, name)` are events in the Profiler's frame
+  while it records (`Deki::Profiling::SetHooks`), drawn in its Timeline where
+  they ran; in a game they are still nothing. The lifecycle's scopes are in
+  the "lifecycle" category.
 - A splash screen between the boot scene and the startup scene
   (`deki/BootSplash.h`). A package sets what makes the splash scene with
   `BootSplash::SetMaker`; once every SetupComponent is done,
