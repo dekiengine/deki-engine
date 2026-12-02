@@ -495,6 +495,24 @@ bool Engine::StepMainLoop()
         return false;
     }
 
+    RunLoopPolls();
+    if (m_Paused && !TakeStepFrame())
+    {
+        // Paused: the input is read, so a quit still quits, and the clock
+        // stands still, so the next frame does not make up for the pause.
+        constexpr uint32_t kPausedPollMs = 10;
+        if (m_Host.pollInput && m_InputSystem)
+        {
+            LifecycleManager::DeferredDestroys deferred(*m_LifecycleManager);
+            m_InputSystem->Update();
+        }
+        Time::Delay(kPausedPollMs);
+        m_LoopLastUs = Time::GetTimeUs();
+        m_LoopDeadlineUs = m_LoopLastUs;
+        m_LoopLastYield = Time::GetTime();
+        return m_Running;
+    }
+
     const uint64_t currentUs = Time::GetTimeUs();
     // A frame never takes no time: a clock that did not move counts 1 ms.
     uint64_t elapsedUs = currentUs - m_LoopLastUs;
@@ -769,6 +787,67 @@ Scene* Engine::GetRootScene() const
 Scene* Engine::CreateScene()
 {
     return m_SceneSystem ? m_SceneSystem->CreateScene() : nullptr;
+}
+
+void Engine::SetPaused(bool paused)
+{
+    if (paused != m_Paused)
+    {
+        DEKI_LOG_INFO(paused ? "Engine: paused" : "Engine: going on");
+    }
+    m_Paused = paused;
+    if (!paused)
+    {
+        m_StepFrames = 0;
+    }
+}
+
+bool Engine::TakeStepFrame()
+{
+    if (m_StepFrames == 0)
+    {
+        return false;
+    }
+    --m_StepFrames;
+    return true;
+}
+
+size_t Engine::RegisterLoopPoll(const std::function<void()>& poll)
+{
+    if (!poll)
+    {
+        return SIZE_MAX;
+    }
+    for (size_t i = 0; i < m_LoopPolls.size(); ++i)
+    {
+        if (!m_LoopPolls[i])
+        {
+            m_LoopPolls[i] = poll;
+            return i;
+        }
+    }
+    m_LoopPolls.push_back(poll);
+    return m_LoopPolls.size() - 1;
+}
+
+void Engine::UnregisterLoopPoll(size_t id)
+{
+    if (id < m_LoopPolls.size())
+    {
+        m_LoopPolls[id] = nullptr;
+    }
+}
+
+void Engine::RunLoopPolls()
+{
+    // By index: a poll may register another.
+    for (size_t i = 0; i < m_LoopPolls.size(); ++i)
+    {
+        if (m_LoopPolls[i])
+        {
+            m_LoopPolls[i]();
+        }
+    }
 }
 
 size_t Engine::RegisterUpdate(const UpdateCallback& callback)

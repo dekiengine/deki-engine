@@ -7,6 +7,13 @@ and package DLLs has its own numbered history in
 ## Unreleased
 
 ### Added
+- **A game can pause** (`Engine::SetPaused`, `IsPaused`): the main loop then
+  runs no updates and draws nothing, the screen keeps its last frame and the
+  clock stands still, so the game goes on from where it stopped. The input
+  is still read, so a quit still quits. `StepFrame` runs one more frame and
+  pauses again. `RegisterLoopPoll` calls something on every pass of the
+  loop, paused or not: how the Frame Debugger's link to a device keeps
+  answering while the game waits on a frame it took.
 - **Profiling scopes reach the editor's Profiler.** In the editor build
   `DEKI_PROFILE_SCOPE`, `DEKI_PROFILE_SCOPE_N(name)` and the new
   `DEKI_PROFILE_SCOPE_C(category, name)` are events in the Profiler's frame
@@ -23,6 +30,12 @@ and package DLLs has its own numbered history in
 
 ### Changed
 - The README opens with the new Deki Engine logo.
+- **A game says which assets its build left out**: an asset something
+  uses that is not in the build is logged once, as an error
+  (`AssetManager: Mesh <guid> is not in this build: what uses it gets
+  nothing`). The editor still shows such an asset (it loads from the
+  project), so it went unseen. In the editor a missing reference stays
+  quiet, as before.
 
 ## 0.40.1 - 2026-11-15
 

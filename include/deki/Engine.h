@@ -189,9 +189,12 @@ private:
     // The whole number of a display's refreshes nearest the target frame time.
     uint32_t RefreshesPerFrame(uint32_t refreshUs) const;
     bool m_Running;
-    uint64_t m_LoopLastUs = 0;      // RunMainLoop: when the last frame started
-    uint64_t m_LoopDeadlineUs = 0;  // RunMainLoop: when the next frame is due
-    uint32_t m_LoopLastYield = 0;   // RunMainLoop: when it last blocked
+    bool m_Paused = false;                           // SetPaused
+    uint32_t m_StepFrames = 0;                       // frames to run while paused (StepFrame)
+    std::vector<std::function<void()>> m_LoopPolls;  // RegisterLoopPoll; empty slots are freed ids
+    uint64_t m_LoopLastUs = 0;                       // RunMainLoop: when the last frame started
+    uint64_t m_LoopDeadlineUs = 0;                   // RunMainLoop: when the next frame is due
+    uint32_t m_LoopLastYield = 0;                    // RunMainLoop: when it last blocked
 
     FPSCounter m_FpsCounter;
     FrameTimings m_LastFrameTimings;
@@ -352,6 +355,30 @@ public:
     void StopMainLoop();
 
     bool IsRunning() const { return m_Running; }
+
+    /// Pauses the game, or lets it go on. Paused, the main loop runs no
+    /// updates and draws nothing: the screen keeps its last frame and the
+    /// game's clock stands still, so it goes on from where it stopped. It
+    /// still reads the input, so a quit still quits, and runs the loop polls
+    /// (RegisterLoopPoll): a debugger connected to the game keeps answering.
+    /// The editor's play mode pauses with it.
+    void SetPaused(bool paused);
+    bool IsPaused() const { return m_Paused; }
+    /// While paused: runs one more frame, then is paused again, as a
+    /// debugger stepping through frames does.
+    void StepFrame() { ++m_StepFrames; }
+    /// Whether a paused game has a frame to run (StepFrame), taking it. For
+    /// a host that drives the frames itself (the editor's play mode).
+    bool TakeStepFrame();
+
+    /// Calls `poll` on every pass of the main loop, paused or not, before
+    /// its frame. Returns an id for UnregisterLoopPoll. A package DLL must
+    /// unregister it before it unloads.
+    size_t RegisterLoopPoll(const std::function<void()>& poll);
+    void UnregisterLoopPoll(size_t id);
+    /// Runs the loop polls once. RunMainLoop does on every pass; a host that
+    /// drives the frames itself calls it.
+    void RunLoopPolls();
 
     /// Asks for a redraw.
     void MarkDirty() { m_IsDirty = true; }

@@ -46,6 +46,25 @@ static std::unordered_map<std::string, LoaderEntry>& GetLoaderRegistry()
     return s_Reg;
 }
 
+/// In a game, an asset something uses that is not there: one the build left
+/// out, which the editor still shows (it loads from the project). Said once
+/// an asset, so the log has it without filling up; nothing in the editor,
+/// where a deleted asset is a normal missing reference.
+static void SayMissingInGame(const char* assetType, const std::string& guid)
+{
+#ifdef DEKI_EDITOR
+    (void)assetType;
+    (void)guid;
+#else
+    static std::vector<std::string> s_Said;
+    if (std::find(s_Said.begin(), s_Said.end(), guid) == s_Said.end())
+    {
+        s_Said.push_back(guid);
+        DEKI_LOG_ERROR("AssetManager: %s %s is not in this build: what uses it gets nothing", assetType, guid.c_str());
+    }
+#endif
+}
+
 void AssetManager::RegisterLoader(const char* typeName, AssetLoadFn loader, AssetUnloadFn unloader,
                                   AssetMemLoadFn memLoader, bool cacheable)
 {
@@ -501,11 +520,11 @@ void* AssetManager::LoadByGuidAndType(const std::string& guid, const char* asset
     if (path.empty())
     {
         // A reference to an asset that no longer exists (deleted, or never
-        // imported) is a normal state, like a missing reference in Unity: it
-        // resolves to null and renders nothing. Keep it off the console - a
-        // ref re-resolves every frame, so a warning here would flood the log.
-        // Opt back in via DEKI_LOG_INTERNAL_ENABLED when debugging.
+        // imported) is a normal state in the editor, like a missing reference
+        // in Unity: it resolves to null and renders nothing. Opt back in via
+        // DEKI_LOG_INTERNAL_ENABLED when debugging.
         DEKI_LOG_INTERNAL("AssetManager: GUID not found in table: %s", guid.c_str());
+        SayMissingInGame(assetType, guid);
         return nullptr;
     }
 
@@ -608,6 +627,7 @@ void* AssetManager::LoadByGuidAndType(const std::string& guid, const char* asset
     {
         if (!fs->FileExists(path.c_str()))
         {
+            SayMissingInGame(assetType, guid);
             return nullptr;
         }
     }
