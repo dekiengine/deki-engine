@@ -794,7 +794,7 @@ bool LoadFromFile(const char* path)
 #ifdef DEKI_EDITOR
 std::vector<uint8_t> Write(Storage::Location assetStorage, int32_t targetFPS, const char* startupScene,
                            const char* rendererName, const char* const* passNames, int passCount,
-                           float screenDiagonalInches)
+                           float screenDiagonalInches, const Component* const* settings)
 {
     std::vector<uint8_t> buf;
 
@@ -878,9 +878,14 @@ std::vector<uint8_t> Write(Storage::Location assetStorage, int32_t targetFPS, co
     uint16_t packageCount = static_cast<uint16_t>(sections.size());
     Append(buf, &packageCount, sizeof(uint16_t));
 
+    size_t next = 0;
     for (const auto& info : sections)
     {
-        if (!info.instance || !info.meta || !info.sectionName)
+        // The section as `settings` has it (a platform's own values), else
+        // as the registry does.
+        const Component* instance = settings && settings[next] ? settings[next] : info.instance;
+        ++next;
+        if (!instance || !info.meta || !info.sectionName)
         {
             continue;
         }
@@ -924,40 +929,40 @@ std::vector<uint8_t> Write(Storage::Location assetStorage, int32_t targetFPS, co
             {
                 case PropertyType::Bool:
                 {
-                    buf.push_back(GetPropertyValue<bool>(info.instance, prop) ? 1 : 0);
+                    buf.push_back(GetPropertyValue<bool>(instance, prop) ? 1 : 0);
                     break;
                 }
                 case PropertyType::Int8:
-                    buf.push_back(static_cast<uint8_t>(GetPropertyValue<int8_t>(info.instance, prop)));
+                    buf.push_back(static_cast<uint8_t>(GetPropertyValue<int8_t>(instance, prop)));
                     break;
-                case PropertyType::UInt8: buf.push_back(GetPropertyValue<uint8_t>(info.instance, prop)); break;
+                case PropertyType::UInt8: buf.push_back(GetPropertyValue<uint8_t>(instance, prop)); break;
                 case PropertyType::Int16:
                 {
-                    int16_t v = GetPropertyValue<int16_t>(info.instance, prop);
+                    int16_t v = GetPropertyValue<int16_t>(instance, prop);
                     Append(buf, &v, 2);
                     break;
                 }
                 case PropertyType::UInt16:
                 {
-                    uint16_t v = GetPropertyValue<uint16_t>(info.instance, prop);
+                    uint16_t v = GetPropertyValue<uint16_t>(instance, prop);
                     Append(buf, &v, 2);
                     break;
                 }
                 case PropertyType::Int32:
                 {
-                    int32_t v = GetPropertyValue<int32_t>(info.instance, prop);
+                    int32_t v = GetPropertyValue<int32_t>(instance, prop);
                     Append(buf, &v, 4);
                     break;
                 }
                 case PropertyType::UInt32:
                 {
-                    uint32_t v = GetPropertyValue<uint32_t>(info.instance, prop);
+                    uint32_t v = GetPropertyValue<uint32_t>(instance, prop);
                     Append(buf, &v, 4);
                     break;
                 }
                 case PropertyType::Float:
                 {
-                    float v = GetPropertyValue<float>(info.instance, prop);
+                    float v = GetPropertyValue<float>(instance, prop);
                     Append(buf, &v, 4);
                     break;
                 }
@@ -967,19 +972,19 @@ std::vector<uint8_t> Write(Storage::Location assetStorage, int32_t targetFPS, co
                     {
                         case 1:
                         {
-                            uint8_t v = GetPropertyValue<uint8_t>(info.instance, prop);
+                            uint8_t v = GetPropertyValue<uint8_t>(instance, prop);
                             buf.push_back(v);
                             break;
                         }
                         case 2:
                         {
-                            uint16_t v = GetPropertyValue<uint16_t>(info.instance, prop);
+                            uint16_t v = GetPropertyValue<uint16_t>(instance, prop);
                             Append(buf, &v, 2);
                             break;
                         }
                         default:
                         {
-                            int32_t v = GetPropertyValue<int32_t>(info.instance, prop);
+                            int32_t v = GetPropertyValue<int32_t>(instance, prop);
                             Append(buf, &v, 4);
                             break;
                         }
@@ -988,7 +993,7 @@ std::vector<uint8_t> Write(Storage::Location assetStorage, int32_t targetFPS, co
                 }
                 case PropertyType::String:
                 {
-                    const std::string& s = GetPropertyValue<std::string>(info.instance, prop);
+                    const std::string& s = GetPropertyValue<std::string>(instance, prop);
                     uint16_t slen = static_cast<uint16_t>(s.size());
                     Append(buf, &slen, 2);
                     if (slen > 0)

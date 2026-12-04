@@ -12,6 +12,8 @@
 namespace Deki
 {
 
+class Component;
+
 /// Project-wide runtime settings, read from the project_data.bin the editor exports.
 namespace ProjectSettings
 {
@@ -123,10 +125,13 @@ bool ReadPackageSettingEnum(const char* section, const char* key, size_t enumSiz
 /// unknown. Returns the bytes, rather than
 /// filling a caller's buffer, because the packageSettings chunk grows with the
 /// settings registry and no caller can know the size. Empty only when nothing
-/// could be written.
+/// could be written. `settings` gives the instance to write for each section
+/// of the settings registry, in its order, where a build has values of its own
+/// (a platform's); nullptr, or a nullptr entry, writes the registry's.
 std::vector<uint8_t> Write(Storage::Location assetStorage, int32_t targetFPS = 0, const char* startupScene = nullptr,
                            const char* rendererName = nullptr, const char* const* passNames = nullptr,
-                           int passCount = 0, float screenDiagonalInches = 0.0f);
+                           int passCount = 0, float screenDiagonalInches = 0.0f,
+                           const Component* const* settings = nullptr);
 #endif
 
 }  // namespace ProjectSettings

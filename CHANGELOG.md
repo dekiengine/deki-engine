@@ -7,6 +7,10 @@ and package DLLs has its own numbered history in
 ## Unreleased
 
 ### Added
+- `ProjectSettings::Write` takes the settings to write (`settings`, an
+  instance for each section of the registry, or none for the registry's
+  own), so a build can ship one platform's values without touching the
+  project's.
 - **A game can pause** (`Engine::SetPaused`, `IsPaused`): the main loop then
   runs no updates and draws nothing, the screen keeps its last frame and the
   clock stands still, so the game goes on from where it stopped. The input
