@@ -63,7 +63,6 @@ struct Vector2
     }
 
     bool operator==(const Vector2& o) const { return x == o.x && y == o.y; }
-    bool operator!=(const Vector2& o) const { return !(*this == o); }
 
     Vector2 operator-() const { return Vector2(-x, -y); }
 
@@ -193,7 +192,6 @@ struct Vector3
     }
 
     bool operator==(const Vector3& o) const { return x == o.x && y == o.y && z == o.z; }
-    bool operator!=(const Vector3& o) const { return !(*this == o); }
 
     Vector3 operator-() const { return Vector3(-x, -y, -z); }
 

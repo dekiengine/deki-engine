@@ -51,10 +51,9 @@ bool SceneSystem::Setup()
     return m_RootScene != nullptr;
 }
 
-void SceneSystem::Update(uint32_t deltaTime)
+void SceneSystem::Update([[maybe_unused]] uint32_t deltaTime)
 {
     // Intentionally empty: behaviour lifecycle runs in LifecycleManager.
-    (void)deltaTime;
 }
 
 void SceneSystem::SetRootScene(Scene* scene, bool takeOwnership)

@@ -4,6 +4,14 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
+## Unreleased
+
+### Changed
+- Code moved off C idioms, with no change in behaviour: `[[maybe_unused]]` in
+  place of `(void)x`, `()` in place of `(void)` in parameter lists, no
+  hand-written `!=` where C++20 makes it from `==`, named casts in place of C
+  casts, `std::size` in place of `sizeof` division.
+
 ## 0.50.1 - 2026-12-06
 
 No engine changes; released with the editor's 0.50.1.

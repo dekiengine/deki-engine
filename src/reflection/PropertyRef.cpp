@@ -7,6 +7,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 
 namespace Deki
 {
@@ -79,20 +80,19 @@ const char* const kTransformFieldNames[] = {
     "active",
 };
 
-static_assert(sizeof(kTransformFields) / sizeof(kTransformFields[0]) ==
-                  sizeof(kTransformFieldNames) / sizeof(kTransformFieldNames[0]),
+static_assert(std::size(kTransformFields) == std::size(kTransformFieldNames),
               "transform field names must stay index-aligned with the field table");
 }  // namespace
 
 const FieldRef* TransformFields(int& outCount)
 {
-    outCount = static_cast<int>(sizeof(kTransformFields) / sizeof(kTransformFields[0]));
+    outCount = static_cast<int>(std::size(kTransformFields));
     return kTransformFields;
 }
 
 const char* const* TransformFieldNames(int& outCount)
 {
-    outCount = static_cast<int>(sizeof(kTransformFieldNames) / sizeof(kTransformFieldNames[0]));
+    outCount = static_cast<int>(std::size(kTransformFieldNames));
     return kTransformFieldNames;
 }
 
@@ -415,7 +415,7 @@ double ReadBoundProperty2(const PropertyBinding& b)
     return v;
 }
 
-void WriteBoundNumbers(const PropertyBinding& b, double v, double v2)
+void WriteBoundNumbers(const PropertyBinding& b, double v, [[maybe_unused]] double v2)
 {
     if (!b.IsBound())
     {
@@ -443,8 +443,6 @@ void WriteBoundNumbers(const PropertyBinding& b, double v, double v2)
             case TransformField::RotationY: o->SetRotationY(static_cast<float>(v)); break;
             case TransformField::ScaleZ: o->SetScaleZ(static_cast<float>(v)); break;
 #endif
-#else
-            (void)v2;
 #endif
             case TransformField::Active: o->SetActive(v != 0.0); break;
             default: break;

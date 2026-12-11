@@ -72,11 +72,7 @@ public:
     /// (heap_caps_get_allocated_size on ESP-IDF, _msize on Windows). Only
     /// keeps the byte total right on free; 0 costs accuracy in
     /// Memory::LogStats and nothing else.
-    virtual size_t GetRawBlockSize(void* ptr) const
-    {
-        (void)ptr;
-        return 0;
-    }
+    virtual size_t GetRawBlockSize([[maybe_unused]] void* ptr) const { return 0; }
 };
 
 }  // namespace Deki

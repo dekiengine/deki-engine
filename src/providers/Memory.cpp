@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 
 // Cache line alignment for ESP32-S3 (and most modern processors)
 // This ensures allocated buffers don't cause cache coherency issues with DMA
@@ -117,8 +118,8 @@ bool Memory::Initialize()
 
 #ifdef DEBUG
     // Allocate tracking array (using malloc to avoid recursion)
-    s_AllocationRecords = (AllocationRecord*)malloc(s_MaxAllocations * sizeof(AllocationRecord));
-    s_FreeSlots = (uint32_t*)malloc(s_MaxAllocations * sizeof(uint32_t));
+    s_AllocationRecords = static_cast<AllocationRecord*>(malloc(s_MaxAllocations * sizeof(AllocationRecord)));
+    s_FreeSlots = static_cast<uint32_t*>(malloc(s_MaxAllocations * sizeof(uint32_t)));
     if (s_AllocationRecords)
     {
         memset(s_AllocationRecords, 0, s_MaxAllocations * sizeof(AllocationRecord));
@@ -486,7 +487,7 @@ static void CheckRegionIdentity(Deki::Memory::Region region)
                        s_Seen[i].name, region.name, region.id);
         return;
     }
-    if (s_Count < static_cast<int>(sizeof(s_Seen) / sizeof(s_Seen[0])))
+    if (s_Count < static_cast<int>(std::size(s_Seen)))
     {
         s_Seen[s_Count++] = Seen{ region.id, region.name };
     }
@@ -765,7 +766,8 @@ MemoryStats Memory::GetStats()
     return stats;
 }
 
-uint32_t Memory::UpdateTracking(int32_t size, bool isExternal, void* ptr, const char* context, uint32_t line)
+uint32_t Memory::UpdateTracking(int32_t size, bool isExternal, [[maybe_unused]] void* ptr,
+                                [[maybe_unused]] const char* context, [[maybe_unused]] uint32_t line)
 {
     // Update global counters only - no subsystem overhead
     s_TotalAllocated += size;
@@ -791,10 +793,6 @@ uint32_t Memory::UpdateTracking(int32_t size, bool isExternal, void* ptr, const 
     {
         return TrackAllocation(ptr, static_cast<size_t>(size), context, line, isExternal);
     }
-#else
-    (void)ptr;
-    (void)context;
-    (void)line;
 #endif
     return kNoTrackSlot;
 }
@@ -851,7 +849,8 @@ void Memory::ResetPeaks()
 // The row goes into the allocation header (AllocHeader::Site), so a free
 // finds it without a search.
 
-uint32_t Memory::TrackSite(const AllocContext& ctx, uint32_t size, bool isExternal)
+uint32_t Memory::TrackSite([[maybe_unused]] const AllocContext& ctx, [[maybe_unused]] uint32_t size,
+                           [[maybe_unused]] bool isExternal)
 {
 #if defined(DEKI_ALLOC_CONTEXT_CAPTURE)
     if (!s_Sites)
@@ -913,14 +912,12 @@ uint32_t Memory::TrackSite(const AllocContext& ctx, uint32_t size, bool isExtern
     }
     return found;
 #else
-    (void)ctx;
-    (void)size;
-    (void)isExternal;
     return kNoSite;
 #endif
 }
 
-void Memory::UntrackSite(uint32_t site, uint32_t size, bool isExternal)
+void Memory::UntrackSite([[maybe_unused]] uint32_t site, [[maybe_unused]] uint32_t size,
+                         [[maybe_unused]] bool isExternal)
 {
 #if defined(DEKI_ALLOC_CONTEXT_CAPTURE)
     if (!s_Sites || site >= kMaxSites)
@@ -933,10 +930,6 @@ void Memory::UntrackSite(uint32_t site, uint32_t size, bool isExternal)
     uint32_t& bytes = isExternal ? entry.externalBytes : entry.internalBytes;
     bytes = (size < bytes) ? (bytes - size) : 0;
     entry.blocks = (entry.blocks > 0) ? (entry.blocks - 1) : 0;
-#else
-    (void)site;
-    (void)size;
-    (void)isExternal;
 #endif
 }
 
@@ -1055,7 +1048,7 @@ uint32_t Memory::GetSiteCount()
 #endif
 }
 
-bool Memory::GetSite(uint32_t index, MemorySite& out)
+bool Memory::GetSite([[maybe_unused]] uint32_t index, [[maybe_unused]] MemorySite& out)
 {
 #if defined(DEKI_ALLOC_CONTEXT_CAPTURE)
     // Rows are scattered by the hash, so the index counts used rows in table
@@ -1078,9 +1071,6 @@ bool Memory::GetSite(uint32_t index, MemorySite& out)
         }
         ++seen;
     }
-#else
-    (void)index;
-    (void)out;
 #endif
     return false;
 }

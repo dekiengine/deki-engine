@@ -77,7 +77,6 @@ struct ObjectRef : ObjectRefBase
     }
 
     bool operator==(const ObjectRef& other) const { return id == other.id && componentTypeId == other.componentTypeId; }
-    bool operator!=(const ObjectRef& other) const { return !(*this == other); }
 
     T* operator->() const { return Get(); }
 

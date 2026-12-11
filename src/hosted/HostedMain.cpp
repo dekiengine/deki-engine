@@ -21,19 +21,15 @@
 
 // At global scope: the runtime looks for ::main only, and inside a namespace
 // the link fails with an error naming WinMain, far from the cause.
-int main(int argc, char* argv[])
+int main([[maybe_unused]] int argc, [[maybe_unused]] char* argv[])
 {
-    (void)argc;
-    (void)argv;
     setvbuf(stdout, nullptr, _IONBF, 0);  // unbuffered: logs survive a crash
     // No editor console here: engine logs go to dekigame.log in the working
     // directory (next to flash/ and storage/), and to stdout.
     Deki::LogSystem::SetLogCallback(
-        [](Deki::LogLevel level, const std::string& msg, const char* file, int line)
+        []([[maybe_unused]] Deki::LogLevel level, const std::string& msg, [[maybe_unused]] const char* file,
+           [[maybe_unused]] int line)
         {
-            (void)level;
-            (void)file;
-            (void)line;
             static FILE* lf = fopen("dekigame.log", "w");
             if (lf)
             {

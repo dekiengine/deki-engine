@@ -644,11 +644,13 @@ bool SceneMsgPackParser::ParseObjectInternal(Object*& obj)
     std::string name = "DekiObject";
     uint32_t objectId = 0;
     bool active = true;
-    float x = 0, y = 0, rotation = 0, scaleX = 1, scaleY = 1;
+    // A build with no transform still reads the transform map, so the parse
+    // stays in step with the file, and keeps none of the values.
+    [[maybe_unused]] float x = 0, y = 0, rotation = 0, scaleX = 1, scaleY = 1;
 #ifdef DEKI_TRANSFORM_3D
     float z = 0, rotationX = 0, rotationY = 0, scaleZ = 1;
 #endif
-    bool hasTransform = false;
+    [[maybe_unused]] bool hasTransform = false;
     std::vector<DeferredComponent> deferredComponents;
     std::vector<Object*> pendingChildren;
 
@@ -941,15 +943,6 @@ bool SceneMsgPackParser::ParseObjectInternal(Object*& obj)
         obj->SetScaleZ(scaleZ);
 #endif
     }
-#else
-    // No transform in this build. The map was consumed so the parse stays in
-    // step with the file; the values are simply not kept.
-    (void)hasTransform;
-    (void)x;
-    (void)y;
-    (void)rotation;
-    (void)scaleX;
-    (void)scaleY;
 #endif
 
     // Create components using factory and Deserialize
@@ -1278,11 +1271,10 @@ void SceneMsgPackWriter::WriteObject(Object* obj)
     }
 }
 
-void SceneMsgPackWriter::WriteTransform(Object* obj)
+void SceneMsgPackWriter::WriteTransform([[maybe_unused]] Object* obj)
 {
 #ifndef DEKI_TRANSFORM_2D
     // Nothing to write. The value stays a map so the reader's structure holds.
-    (void)obj;
     WriteMapSize(0);
 #else
 #ifdef DEKI_TRANSFORM_3D

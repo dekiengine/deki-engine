@@ -50,11 +50,9 @@ static std::unordered_map<std::string, LoaderEntry>& GetLoaderRegistry()
 /// out, which the editor still shows (it loads from the project). Said once
 /// an asset, so the log has it without filling up; nothing in the editor,
 /// where a deleted asset is a normal missing reference.
-static void SayMissingInGame(const char* assetType, const std::string& guid)
+static void SayMissingInGame([[maybe_unused]] const char* assetType, [[maybe_unused]] const std::string& guid)
 {
 #ifdef DEKI_EDITOR
-    (void)assetType;
-    (void)guid;
 #else
     static std::vector<std::string> s_Said;
     if (std::find(s_Said.begin(), s_Said.end(), guid) == s_Said.end())
@@ -467,7 +465,7 @@ bool AssetManager::LoadAssetRoot(const char* root)
     return true;
 }
 
-bool AssetManager::LoadGuidTable(const std::string& path)
+bool AssetManager::LoadGuidTable([[maybe_unused]] const std::string& path)
 {
 #ifdef DEKI_EDITOR
     std::ifstream file(path);
@@ -501,7 +499,6 @@ bool AssetManager::LoadGuidTable(const std::string& path)
     }
 #else
     // Runtime: GUID table is embedded in binary assets, not loaded from JSON
-    (void)path;
     DEKI_LOG_WARNING("AssetManager: LoadGuidTable not available at runtime");
     return false;
 #endif

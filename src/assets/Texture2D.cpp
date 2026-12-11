@@ -19,7 +19,7 @@ namespace
 {
 // A .dtex keeps RGB565 low byte first; a big-endian board draws from it in its
 // own order (kRGB565BigEndian), so the pixels are swapped once on load.
-void PixelsToMemoryOrder(const Texture2D::Header& header, uint8_t* pixels)
+void PixelsToMemoryOrder([[maybe_unused]] const Texture2D::Header& header, [[maybe_unused]] uint8_t* pixels)
 {
     if constexpr (kRGB565BigEndian)
     {
@@ -42,8 +42,6 @@ void PixelsToMemoryOrder(const Texture2D::Header& header, uint8_t* pixels)
     }
     else
     {
-        (void)header;
-        (void)pixels;
     }
 }
 }  // namespace

@@ -100,7 +100,8 @@ bool IsAttached(const ScreenAnchor& anchor)
 }  // namespace
 #endif
 
-void ScreenAnchor::PlaceAll(const Scene* scene, const ICamera& camera, int screenWidth, int screenHeight)
+void ScreenAnchor::PlaceAll([[maybe_unused]] const Scene* scene, [[maybe_unused]] const ICamera& camera,
+                            [[maybe_unused]] int screenWidth, [[maybe_unused]] int screenHeight)
 {
 #ifdef DEKI_TRANSFORM_2D
     if (screenWidth <= 0 || screenHeight <= 0)
@@ -157,11 +158,6 @@ void ScreenAnchor::PlaceAll(const Scene* scene, const ICamera& camera, int scree
             placer(scene, camera, screenWidth, screenHeight);
         }
     }
-#else
-    (void)scene;
-    (void)camera;
-    (void)screenWidth;
-    (void)screenHeight;
 #endif
 }
 

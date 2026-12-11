@@ -37,16 +37,16 @@ extern "C"
 #endif
 
     /// The plugin's name as the editor shows it.
-    DEKI_PLUGIN_API const char* DekiPluginGetName(void);
+    DEKI_PLUGIN_API const char* DekiPluginGetName();
 
     /// The plugin's version, such as "1.0.0".
-    DEKI_PLUGIN_API const char* DekiPluginGetVersion(void);
+    DEKI_PLUGIN_API const char* DekiPluginGetVersion();
 
     /// Optional. Starts the plugin; returns 0 on success.
-    DEKI_PLUGIN_API int DekiPluginInit(void);
+    DEKI_PLUGIN_API int DekiPluginInit();
 
     /// Optional. Shuts the plugin down.
-    DEKI_PLUGIN_API void DekiPluginShutdown(void);
+    DEKI_PLUGIN_API void DekiPluginShutdown();
 
     // ============================================================================
     // Component factory API, for plugins that implement components
@@ -60,7 +60,7 @@ extern "C"
 #endif
 
     /// Number of components the plugin provides.
-    DEKI_PLUGIN_API int DekiPluginGetComponentCount(void);
+    DEKI_PLUGIN_API int DekiPluginGetComponentCount();
 
 /// Metadata of component `index` (0 to count - 1), or nullptr when out of
 /// range. It includes a factory, so the editor can create the component in
@@ -73,7 +73,7 @@ DEKI_PLUGIN_API const void* DekiPluginGetComponentMeta(int index);
 
     /// Registers the plugin's components with the engine, so they appear in
     /// the Add Component menu. The editor calls it after loading the DLL.
-    DEKI_PLUGIN_API void DekiPluginRegisterComponents(void);
+    DEKI_PLUGIN_API void DekiPluginRegisterComponents();
 
     // ============================================================================
     // Optional hooks
@@ -93,19 +93,19 @@ DEKI_PLUGIN_API const void* DekiPluginGetComponentMeta(int index);
     /// the package when it differs from its own, rather than let it corrupt
     /// the shared context. A package without it loads unchecked, so export it
     /// if you touch ImGui at all.
-    DEKI_PLUGIN_API unsigned int DekiPluginGetImGuiContextSize(void);
+    DEKI_PLUGIN_API unsigned int DekiPluginGetImGuiContextSize();
 
     /// Removes everything this package registered in engine registries. Called
     /// before the DLL is unloaded for a hot reload: anything holding a pointer
     /// into the DLL (factories, std::function callbacks, metadata) must go
     /// here, or it dangles once FreeLibrary runs.
-    DEKI_PLUGIN_API void DekiPluginClearRegistries(void);
+    DEKI_PLUGIN_API void DekiPluginClearRegistries();
 
     /// Play mode is starting, with the given Deki::Scene*.
     DEKI_PLUGIN_API void DekiPluginOnPlayModeStart(void* scene);
 
     /// Play mode has stopped.
-    DEKI_PLUGIN_API void DekiPluginOnPlayModeStop(void);
+    DEKI_PLUGIN_API void DekiPluginOnPlayModeStop();
 
 #ifdef __cplusplus
 }

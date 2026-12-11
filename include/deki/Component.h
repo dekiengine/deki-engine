@@ -151,11 +151,9 @@ public:
     /// Called after LifecycleManager resolves the AssetRef field `propertyName`
     /// to `asset`, loaded from `guid`. Override it for post-load work, such as
     /// checking whether the GUID names a sub-asset and deriving state from it.
-    virtual void OnAssetRefResolved(const char* propertyName, void* asset, const char* guid)
+    virtual void OnAssetRefResolved([[maybe_unused]] const char* propertyName, [[maybe_unused]] void* asset,
+                                    [[maybe_unused]] const char* guid)
     {
-        (void)propertyName;
-        (void)asset;
-        (void)guid;
     }
 
     /// True when LoadAssets() should be called.
@@ -198,7 +196,7 @@ public:
 
     /// Called when the editor changes the field `propertyName`, after both
     /// Execute() and Undo() of ModifyComponentPropertyCommand.
-    virtual void OnPropertyChanged(const char* propertyName) { (void)propertyName; }
+    virtual void OnPropertyChanged([[maybe_unused]] const char* propertyName) {}
 
 protected:
     Object* m_Owner;

@@ -434,7 +434,7 @@ Object* Scene::Instantiate(Scene* targetScene)
     return Instantiate(targetScene, 0.0f, 0.0f);
 }
 
-Object* Scene::Instantiate(Scene* targetScene, float x, float y)
+Object* Scene::Instantiate(Scene* targetScene, [[maybe_unused]] float x, [[maybe_unused]] float y)
 {
     if (!m_IsLoaded || m_SceneData.Empty())
     {
@@ -482,9 +482,6 @@ Object* Scene::Instantiate(Scene* targetScene, float x, float y)
     // Apply position offset to the root object's transform
 #ifdef DEKI_TRANSFORM_2D
     root->SetLocalPosition(root->GetX() + x, root->GetY() + y);
-#else
-    (void)x;
-    (void)y;
 #endif
 
     // Fix ownerScene on the entire spawned subtree - LoadObjectFromJson set
@@ -967,7 +964,7 @@ nlohmann::json Scene::TransformToJson(const Object* obj)
     return t;
 }
 
-void Scene::TransformFromJson(Object* obj, const nlohmann::json& t)
+void Scene::TransformFromJson([[maybe_unused]] Object* obj, [[maybe_unused]] const nlohmann::json& t)
 {
 #ifdef DEKI_TRANSFORM_2D
     if (!t.is_object())
@@ -983,9 +980,6 @@ void Scene::TransformFromJson(Object* obj, const nlohmann::json& t)
     obj->SetRotationY(t.value("rotationY", 0.0f));
     obj->SetScaleZ(t.value("scaleZ", 1.0f));
 #endif
-#else
-    (void)obj;
-    (void)t;
 #endif
 }
 

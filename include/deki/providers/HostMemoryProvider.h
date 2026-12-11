@@ -31,26 +31,17 @@ public:
         return region == Deki::Memory::Internal || region == Deki::Memory::External;
     }
 
-    void* Allocate(Memory::Region region, size_t bytes, bool needsDma) override
+    void* Allocate(Memory::Region region, size_t bytes, [[maybe_unused]] bool needsDma) override
     {
         // Always met: no host memory is out of a DMA engine's reach.
-        (void)needsDma;
         return Serves(region) ? malloc(bytes) : nullptr;
     }
 
-    void Free(Memory::Region region, void* ptr) override
-    {
-        (void)region;
-        free(ptr);
-    }
+    void Free([[maybe_unused]] Memory::Region region, void* ptr) override { free(ptr); }
 
     // 0 means "not measured": a host's free memory belongs to the OS, not the
     // process, and would mean nothing next to a board's internal SRAM left.
-    size_t GetAvailable(Memory::Region region) const override
-    {
-        (void)region;
-        return 0;
-    }
+    size_t GetAvailable([[maybe_unused]] Memory::Region region) const override { return 0; }
 
     // AllocateRaw/FreeRaw keep the base malloc/free. The size query is
     // per-platform: _msize on the Windows CRT, malloc_usable_size on glibc and

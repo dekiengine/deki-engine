@@ -30,13 +30,9 @@ public:
     // editor's Play view forwarding the mouse, so game code hears it as an
     // input event and colliders get it, as with a touch on a device. Returns
     // false when this input system cannot; the host then calls DispatchInput.
-    virtual bool DispatchPointer(int32_t screenX, int32_t screenY, bool down, bool move, bool up)
+    virtual bool DispatchPointer([[maybe_unused]] int32_t screenX, [[maybe_unused]] int32_t screenY,
+                                 [[maybe_unused]] bool down, [[maybe_unused]] bool move, [[maybe_unused]] bool up)
     {
-        (void)screenX;
-        (void)screenY;
-        (void)down;
-        (void)move;
-        (void)up;
         return false;
     }
 
@@ -52,12 +48,7 @@ public:
     // Feeds where a host's analog stick points (0 the left, 1 the right), such
     // as the editor's Play view forwarding a gamepad: x and y each from -1 to
     // 1, right and up positive. Game code reads it as DekiInput::GetStick.
-    virtual void DispatchStick(int stick, float x, float y)
-    {
-        (void)stick;
-        (void)x;
-        (void)y;
-    }
+    virtual void DispatchStick([[maybe_unused]] int stick, [[maybe_unused]] float x, [[maybe_unused]] float y) {}
 };
 
 }  // namespace Deki

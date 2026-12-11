@@ -65,8 +65,6 @@ public:
 
     bool operator==(const Color& other) const { return r == other.r && g == other.g && b == other.b && a == other.a; }
 
-    bool operator!=(const Color& other) const { return !(*this == other); }
-
     // Named colours, defined below once the class is complete.
     // NOLINTBEGIN(readability-identifier-naming): named values, used like enum values
     static const Color Black;
