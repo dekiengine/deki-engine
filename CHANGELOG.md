@@ -6,7 +6,17 @@ and package DLLs has its own numbered history in
 
 ## Unreleased
 
+### Added
+- **A screen can be dimmed** (`IDisplay::SetBrightness`, 0 to 1, and
+  `HasBrightness`): a backlight driven with PWM, or an AMOLED's own
+  brightness. Displays that cannot dim do nothing, as before.
+
 ### Changed
+- **Breaking: reflection ABI 25.** `IDisplay` gained `SetBrightness` and
+  `HasBrightness` after `SetBacklight`, which moves every later slot of its
+  virtual table. Packages built before this are refused at load and rebuilt.
+  Both have default bodies, so a display package written before compiles
+  unchanged.
 - Code moved off C idioms, with no change in behaviour: `[[maybe_unused]]` in
   place of `(void)x`, `()` in place of `(void)` in parameter lists, no
   hand-written `!=` where C++20 makes it from `==`, named casts in place of C

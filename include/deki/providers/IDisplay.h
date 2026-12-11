@@ -87,6 +87,15 @@ public:
     /// keep the default, which does nothing.
     virtual void SetBacklight(bool on) { (void)on; }
 
+    /// The screen's brightness from now on, 0 (darkest) to 1, where the
+    /// display can dim: a backlight driven with PWM, or an AMOLED's own
+    /// brightness. Kept across SetBacklight(false/true). Displays that cannot
+    /// dim keep the default, which does nothing; HasBrightness says which.
+    virtual void SetBrightness(float brightness) { (void)brightness; }
+
+    /// Whether SetBrightness dims this display.
+    virtual bool HasBrightness() const { return false; }
+
     /// Microseconds between the panel's refreshes when each frame waits for
     /// one, so it is shown whole; 0 when frames are shown as they come. The
     /// main loop then times frames to a whole number of refreshes: a game
