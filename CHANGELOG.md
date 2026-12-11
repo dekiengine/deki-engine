@@ -22,6 +22,15 @@ and package DLLs has its own numbered history in
   hand-written `!=` where C++20 makes it from `==`, named casts in place of C
   casts, `std::size` in place of `sizeof` division.
 
+### Fixed
+- **Reflection is generated again when a header it read changes**, in any
+  package. A component's reflection holds its base class's fields, but it
+  was only generated again when its own package's headers changed, so taking
+  a field out of a base in another package left generated code naming it and
+  the build failed with `has no member named`. The generator's compiler now
+  lists every header it read (`codegen.d`), and a change to any of them, or
+  one of them gone, makes the unit stale (`DekiReflectionCodegen.cmake`).
+
 ## 0.50.1 - 2026-12-06
 
 No engine changes; released with the editor's 0.50.1.

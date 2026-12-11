@@ -498,6 +498,11 @@ function(deki_reflection_codegen)
 
     set(_tool "${_gendir}/autogen_tool.exe")
     set(_stamp "${_gendir}/codegen.stamp")
+    # Every header the generator read last time, as the compiler lists them: the
+    # unit's own and those of the packages it builds on. A component's reflection
+    # holds its base class's fields, so a change to a base in another package
+    # makes this unit stale too, and the unit's own headers do not show that.
+    set(_depfile "${_gendir}/codegen.d")
 
     # Orphan per-type .gen.cpp files (from the old one-file-per-type scheme, or from a
     # type that was deleted or renamed) are emptied in place by the GENERATOR, not
@@ -525,8 +530,28 @@ function(deki_reflection_codegen)
         endif()
       endforeach()
     endif()
+    set(_read_hdrs "")
+    if(NOT _stale AND EXISTS "${_depfile}")
+      file(READ "${_depfile}" _deptext)
+      # the target the list is for
+      string(REGEX REPLACE "^[^\n]*: " "" _deptext "${_deptext}")
+      # line continuations
+      string(REGEX REPLACE "\\\\\r?\n" " " _deptext "${_deptext}")
+      # a space in a path
+      string(REPLACE "\\ " "<sp>" _deptext "${_deptext}")
+      string(REGEX REPLACE "[ \t\r\n]+" ";" _deptext "${_deptext}")
+      foreach(_dep ${_deptext})
+        string(REPLACE "<sp>" " " _dep "${_dep}")
+        if(EXISTS "${_dep}")
+          list(APPEND _read_hdrs "${_dep}")
+        else()
+          # a header it read is gone
+          set(_stale TRUE)
+        endif()
+      endforeach()
+    endif()
     if(NOT _stale)
-      foreach(_dep "${ARG_GENERATOR_SRC}" "${_gendir}/deki_codegen_includes.inc" ${_unit_hdrs})
+      foreach(_dep "${ARG_GENERATOR_SRC}" "${_gendir}/deki_codegen_includes.inc" ${_unit_hdrs} ${_read_hdrs})
         if("${_dep}" IS_NEWER_THAN "${_stamp}")
           set(_stale TRUE)
           break()
@@ -537,7 +562,7 @@ function(deki_reflection_codegen)
     # Compiled and run after the loop, all stale units together (see below).
     if(_stale)
       list(APPEND _stale_units "${_unitid}")
-      set(_STALE_FLAGS_${_unitid} "${_flags}")
+      set(_STALE_FLAGS_${_unitid} "${_flags};-MMD;-MF;${_depfile};-MT;${_stamp}")
       set(_STALE_TOOL_${_unitid} "${_tool}")
       set(_STALE_STAMP_${_unitid} "${_stamp}")
     endif()
@@ -549,12 +574,18 @@ function(deki_reflection_codegen)
     if(_pch_active AND CMAKE_GENERATOR MATCHES "Ninja")
       set(_stamp_pch_dep "${_pch_gch}")
     endif()
+    # The headers read last time are dependencies as well (see _depfile). They are
+    # named here and not handed over as a DEPFILE, which only Ninja and newer
+    # Makefile generators take; the list is the one from the last generation, and
+    # the configure-time check above reads the same list.
     add_custom_command(
       OUTPUT "${_stamp}"
-      COMMAND ${_host_env} "${ARG_GXX}" ${_flags} "${ARG_GENERATOR_SRC}" -o "${_tool}"
+      COMMAND ${_host_env} "${ARG_GXX}" ${_flags} -MMD -MF "${_depfile}" -MT "${_stamp}" "${ARG_GENERATOR_SRC}"
+              -o "${_tool}"
       COMMAND ${_host_env} "${_tool}"
       COMMAND "${CMAKE_COMMAND}" -E touch "${_stamp}"
-      DEPENDS "${ARG_GENERATOR_SRC}" ${_unit_hdrs} "${_gendir}/deki_codegen_includes.inc" ${_stamp_pch_dep}
+      DEPENDS "${ARG_GENERATOR_SRC}" ${_unit_hdrs} ${_read_hdrs} "${_gendir}/deki_codegen_includes.inc"
+              ${_stamp_pch_dep}
       COMMENT "Reflection codegen (C++26) for ${_unitid}"
       VERBATIM
     )
