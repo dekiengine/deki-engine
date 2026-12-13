@@ -50,6 +50,51 @@
 #   DEKI_RC_TARGETS_<c_identifier(tag)> - the codegen targets that package must
 #   depend on (more than one when the package is sharded).
 
+# Hands a build-time command its flags in a way that survives a folder named in
+# any language.
+#
+# On Windows, Ninja runs a command too long for one command line from a .bat
+# file. CMake writes that file in UTF-8 and cmd.exe reads it in the console's
+# code page, so a path with letters outside it (a project under a folder named
+# in Greek on a Western Windows) arrives broken: "The system cannot find the
+# path specified". The include list makes these commands that long.
+#
+# So when the flags are long and hold such letters, they go in a response file
+# (one quoted flag per line, as GCC reads `@file`) and <out_args> is "@<file>".
+# Otherwise <out_args> is the flags themselves and nothing changes. <out_dep>
+# is the response file, to depend on, or empty.
+function(_deki_refl_command_args out_args out_dep rsp_file)
+  set(_args ${ARGN})
+  string(JOIN " " _joined ${_args})
+  string(LENGTH "${_joined}" _length)
+  set(_outside_ascii FALSE)
+  if("${_joined}${CMAKE_BINARY_DIR}" MATCHES "[^\t -~]")
+    set(_outside_ascii TRUE)
+  endif()
+  if(NOT (CMAKE_HOST_WIN32 AND _outside_ascii AND _length GREATER 4000))
+    set(${out_args} ${_args} PARENT_SCOPE)
+    set(${out_dep} "" PARENT_SCOPE)
+    return()
+  endif()
+
+  set(_text "")
+  foreach(_arg IN LISTS _args)
+    string(REPLACE "\\" "\\\\" _arg "${_arg}")
+    string(REPLACE "\"" "\\\"" _arg "${_arg}")
+    string(APPEND _text "\"${_arg}\"\n")
+  endforeach()
+  # Written only when it changed, so its date tells a rebuild is due.
+  set(_old "")
+  if(EXISTS "${rsp_file}")
+    file(READ "${rsp_file}" _old)
+  endif()
+  if(NOT _old STREQUAL _text)
+    file(WRITE "${rsp_file}" "${_text}")
+  endif()
+  set(${out_args} "@${rsp_file}" PARENT_SCOPE)
+  set(${out_dep} "${rsp_file}" PARENT_SCOPE)
+endfunction()
+
 function(deki_reflection_codegen)
   cmake_parse_arguments(ARG "CORE_BUILD;PLUGIN" "UNIT_PREFIX;GENERATOR_SRC;GXX;UNIT_TARGET_HEADERS;SHARD_MIN_HEADERS"
                             "PACKAGE_DIRS;PACKAGE_TAGS;PACKAGE_PREFIXES;PACKAGE_OUTDIRS;INCLUDE_DIRS;DEFINES;EXCLUDE_REGEX" ${ARGN})
@@ -364,12 +409,13 @@ function(deki_reflection_codegen)
         get_property(_pch_rule_added GLOBAL PROPERTY _DEKI_REFLCODEGEN_PCH_RULE_${_pch_key})
         if(NOT _pch_rule_added)
           set_property(GLOBAL PROPERTY _DEKI_REFLCODEGEN_PCH_RULE_${_pch_key} TRUE)
+          _deki_refl_command_args(_pch_args _pch_args_file "${_pch_gch}.rsp" ${_pch_flags})
           add_custom_command(
             OUTPUT "${_pch_gch}"
-            COMMAND ${_host_env} "${ARG_GXX}" ${_pch_flags} -MD -MF "${_pch_dep}"
+            COMMAND ${_host_env} "${ARG_GXX}" ${_pch_args} -MD -MF "${_pch_dep}"
                     -x c++-header "${_pch_hdr}" -o "${_pch_gch}"
             COMMAND "${CMAKE_COMMAND}" -E copy "${_pch_dep}" "${_pch_dep_kept}"
-            DEPENDS "${_pch_hdr}" "${_pch_src}" "${ARG_GENERATOR_SRC}"
+            DEPENDS "${_pch_hdr}" "${_pch_src}" "${ARG_GENERATOR_SRC}" ${_pch_args_file}
             DEPFILE "${_pch_dep}"
             COMMENT "Reflection codegen shared PCH"
             VERBATIM)
@@ -578,14 +624,15 @@ function(deki_reflection_codegen)
     # named here and not handed over as a DEPFILE, which only Ninja and newer
     # Makefile generators take; the list is the one from the last generation, and
     # the configure-time check above reads the same list.
+    _deki_refl_command_args(_tool_args _tool_args_file "${_gendir}/codegen.rsp" ${_flags})
     add_custom_command(
       OUTPUT "${_stamp}"
-      COMMAND ${_host_env} "${ARG_GXX}" ${_flags} -MMD -MF "${_depfile}" -MT "${_stamp}" "${ARG_GENERATOR_SRC}"
+      COMMAND ${_host_env} "${ARG_GXX}" ${_tool_args} -MMD -MF "${_depfile}" -MT "${_stamp}" "${ARG_GENERATOR_SRC}"
               -o "${_tool}"
       COMMAND ${_host_env} "${_tool}"
       COMMAND "${CMAKE_COMMAND}" -E touch "${_stamp}"
       DEPENDS "${ARG_GENERATOR_SRC}" ${_unit_hdrs} ${_read_hdrs} "${_gendir}/deki_codegen_includes.inc"
-              ${_stamp_pch_dep}
+              ${_stamp_pch_dep} ${_tool_args_file}
       COMMENT "Reflection codegen (C++26) for ${_unitid}"
       VERBATIM
     )
