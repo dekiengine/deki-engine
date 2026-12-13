@@ -4,7 +4,7 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
-## Unreleased
+## 0.60.0 - 2026-12-13
 
 ### Added
 - **A screen can be dimmed** (`IDisplay::SetBrightness`, 0 to 1, and
