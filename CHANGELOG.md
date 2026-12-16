@@ -4,6 +4,18 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
+## Unreleased
+
+### Added
+- **A host can send text to a game** (`IInputSystem::DispatchText`,
+  `WantsText`): what is typed or pasted over the editor's Play view, with
+  capitals and accents. Both have default bodies, so an input package written
+  before compiles unchanged.
+
+### Changed
+- **Reflection ABI 26.** `IInputSystem` gained the two functions above at its
+  end. Packages built before this are refused at load and rebuilt.
+
 ## 0.60.0 - 2026-12-13
 
 ### Added

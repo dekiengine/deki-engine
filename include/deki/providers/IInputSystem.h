@@ -49,6 +49,16 @@ public:
     // as the editor's Play view forwarding a gamepad: x and y each from -1 to
     // 1, right and up positive. Game code reads it as DekiInput::GetStick.
     virtual void DispatchStick([[maybe_unused]] int stick, [[maybe_unused]] float x, [[maybe_unused]] float y) {}
+
+    // Feeds text from the host as UTF-8, such as what is typed or pasted over
+    // the editor's Play view. The game hears a key press per character.
+    // `pasted` says it came from the clipboard, where it may have many lines.
+    virtual void DispatchText([[maybe_unused]] const char* utf8, [[maybe_unused]] bool pasted) {}
+
+    // True while something in the game, such as a focused text box, wants
+    // text. The host then sends what the keyboard types with DispatchText,
+    // and not the keys that typed it.
+    virtual bool WantsText() const { return false; }
 };
 
 }  // namespace Deki
