@@ -15,6 +15,7 @@
 #define LIFECYCLE_MANAGER_API
 #endif
 
+#include <cstdint>
 #include <vector>
 
 // Forward declarations
@@ -106,7 +107,22 @@ public:
     void ForgetDeferred(const Object* object);
     void ForgetDeferred(const Component* component);
 
+    /// The manager running RuntimeUpdate()s, null at any other time. Whatever
+    /// frees a component then tells it, so it is not updated after.
+    static LifecycleManager* s_Updating;
+    void ForgetUpdate(const Component* component);
+    void ForgetUpdates(const Object& object);
+
 private:
+    // The scene's components that want RuntimeUpdate(), in the tree's order,
+    // and when they were listed: walking hundreds of objects for a handful
+    // each frame took 2 ms on an ESP32-P4. Null where one was freed.
+    std::vector<Component*> m_RuntimeUpdates;
+    const Scene* m_RuntimeUpdatesOf = nullptr;
+    uint32_t m_RuntimeUpdatesStamp = 0;
+
+    void ListRuntimeUpdates(const Object* object);
+
     // Scratch buffers for the per-phase component snapshots.
     //
     // Each phase iterates a *copy* of the scene's component list, because user

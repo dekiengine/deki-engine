@@ -353,6 +353,10 @@ private:
     void MarkPendingDestroy() { m_Flags |= kFlagPendingDestroy; }
     // Tells the scene its list of active components is out of date.
     void ComponentsChanged();
+    // Counts every change to which objects and components there are and where
+    // they hang, in any scene: what was listed from them is out of date when
+    // it has moved on.
+    static uint32_t s_StructureStamp;
     void RemoveComponentNow(Component* comp);
 
     // Not part of the script API: reached through Deki::Internal (see the top

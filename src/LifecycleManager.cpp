@@ -337,40 +337,56 @@ void LifecycleManager::ProcessUpdate(Scene* scene)
     }
 }
 
-// Recursively drive RuntimeUpdate() on every opted-in component in the subtree.
-// Mirrors the editor's updateComponentsRecursive (PlayMode.cpp) so the standalone
-// runtime ticks component physics identically to play-in-editor.
-static void RuntimeUpdateRecursive(Object* obj, float deltaTime)
+LifecycleManager* LifecycleManager::s_Updating = nullptr;
+
+void LifecycleManager::ForgetUpdate(const Component* component)
 {
-    if (!obj || obj->IsPendingDestroy())
+    std::replace(m_RuntimeUpdates.begin(), m_RuntimeUpdates.end(), const_cast<Component*>(component),
+                 static_cast<Component*>(nullptr));
+}
+
+void LifecycleManager::ForgetUpdates(const Object& object)
+{
+    for (const Component* component : object.GetComponents())
+    {
+        ForgetUpdate(component);
+    }
+}
+
+// The tree's order is the editor's (updateComponentsRecursive in
+// PlayMode.cpp), so the standalone runtime ticks component physics
+// identically to play-in-editor.
+void LifecycleManager::ListRuntimeUpdates(const Object* object)
+{
+    if (!object)
     {
         return;
     }
-
-    for (Component* comp : obj->GetComponents())
+    for (Component* component : object->GetComponents())
     {
-        if (comp->NeedsRuntimeUpdate() && !comp->IsRemoved())
+        if (component->NeedsRuntimeUpdate())
         {
-            if (LifecycleManager::s_ProfileBegin)
-            {
-                const ComponentMeta* meta = ComponentRegistry::Instance().GetMeta(comp->GetType());
-                LifecycleManager::s_ProfileBegin(meta && meta->name ? meta->name : "Unknown");
-            }
-
-            comp->RuntimeUpdate(deltaTime);
-
-            if (LifecycleManager::s_ProfileEnd)
-            {
-                LifecycleManager::s_ProfileEnd();
-            }
+            m_RuntimeUpdates.push_back(component);
         }
     }
-
-    for (Object* child : obj->GetChildren())
+    for (const Object* child : object->GetChildren())
     {
-        RuntimeUpdateRecursive(child, deltaTime);
+        ListRuntimeUpdates(child);
     }
 }
+
+namespace
+{
+// Being destroyed itself, or with something it hangs under.
+bool IsGoing(const Object* object)
+{
+    while (object && !object->IsPendingDestroy())
+    {
+        object = object->GetParent();
+    }
+    return object != nullptr;
+}
+}  // namespace
 
 void LifecycleManager::ProcessRuntimeUpdate(Scene* scene, float deltaTime)
 {
@@ -381,10 +397,41 @@ void LifecycleManager::ProcessRuntimeUpdate(Scene* scene, float deltaTime)
     }
     DeferredDestroys deferred(*this);
 
-    for (Object* obj : scene->GetObjects())
+    if (m_RuntimeUpdatesOf != scene || m_RuntimeUpdatesStamp != Object::s_StructureStamp)
     {
-        RuntimeUpdateRecursive(obj, deltaTime);
+        m_RuntimeUpdates.clear();
+        for (const Object* object : scene->GetObjects())
+        {
+            ListRuntimeUpdates(object);
+        }
+        m_RuntimeUpdatesOf = scene;
+        m_RuntimeUpdatesStamp = Object::s_StructureStamp;
     }
+
+    // By index: one that adds objects does not change the list under this
+    // loop, but one that updates a scene again may.
+    LifecycleManager* const before = s_Updating;
+    s_Updating = this;
+    for (size_t i = 0; i < m_RuntimeUpdates.size(); ++i)
+    {
+        Component* component = m_RuntimeUpdates[i];
+        if (!component || component->IsRemoved() ||
+            (!m_DestroyedObjects.empty() && IsGoing(component->GetOwner())))
+        {
+            continue;
+        }
+        if (s_ProfileBegin)
+        {
+            const ComponentMeta* meta = ComponentRegistry::Instance().GetMeta(component->GetType());
+            s_ProfileBegin(meta && meta->name ? meta->name : "Unknown");
+        }
+        component->RuntimeUpdate(deltaTime);
+        if (s_ProfileEnd)
+        {
+            s_ProfileEnd();
+        }
+    }
+    s_Updating = before;
 }
 
 void LifecycleManager::ResolveObjectRefs(Component* component, Scene* scene)

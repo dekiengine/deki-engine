@@ -278,6 +278,7 @@ void Scene::ClearScene()
         delete obj;
     }
     m_Objects.clear();
+    ++Object::s_StructureStamp;
     m_ComponentsCache.clear();
     m_ComponentsCacheDirty = true;
     m_IsLoaded = false;
@@ -548,6 +549,7 @@ void Scene::AddObject(Object* obj)
     // GetOwnerScene() on a non-root object).
     VisitSubtree(obj, [this](Object* o) { o->SetOwnerScene(this); });
     m_Objects.push_back(obj);
+    ++Object::s_StructureStamp;
     DEKI_LOG_INTERNAL("Scene::AddObject: Added '%s', objects.size()=%zu, this=%p",
                       obj ? obj->GetName().c_str() : "null", objects.size(), static_cast<void*>(this));
     m_ComponentsCacheDirty = true;
@@ -662,6 +664,7 @@ void Scene::RemoveObject(Object* obj)
         obj->SetOwnerScene(nullptr);
     }
     m_Objects.erase(std::remove(m_Objects.begin(), m_Objects.end(), obj), m_Objects.end());
+    ++Object::s_StructureStamp;
     m_ComponentsCacheDirty = true;
 }
 
@@ -789,6 +792,7 @@ void Scene::InsertObjectAt(Object* obj, size_t index)
     }
 
     m_Objects.insert(m_Objects.begin() + index, obj);
+    ++Object::s_StructureStamp;
     // Note: Do NOT call SortObjectsByOrder() here - we want manual ordering
     m_ComponentsCacheDirty = true;
 }
@@ -847,6 +851,7 @@ bool Scene::LoadData(const uint8_t* data, size_t size)
             }
             m_Objects.clear();
             m_Objects.push_back(root);
+            ++Object::s_StructureStamp;
         }
 
         // Recalculate all world transforms after hierarchy is fully loaded

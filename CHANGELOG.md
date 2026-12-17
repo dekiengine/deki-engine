@@ -13,6 +13,11 @@ and package DLLs has its own numbered history in
   before compiles unchanged.
 
 ### Changed
+- **Components that update each frame are listed once.** The engine walked
+  every object of the scene each frame to find the few that want
+  `RuntimeUpdate()`: 2 ms for 900 objects on an ESP32-P4. It now keeps the
+  list until an object or component comes, goes or moves. A component's
+  `NeedsRuntimeUpdate()` is asked then, not every frame.
 - **Reflection ABI 26.** `IInputSystem` gained the two functions above at its
   end. Packages built before this are refused at load and rebuilt.
 

@@ -201,6 +201,12 @@ Object::~Object()
     EditorInstanceTable().erase(this);
 #endif
 
+    ++s_StructureStamp;
+    if (LifecycleManager* updating = LifecycleManager::s_Updating)
+    {
+        updating->ForgetUpdates(*this);
+    }
+
     // Freed by something else first (its parent, its scene): the queue must
     // not delete it again.
     if (IsPendingDestroy())
@@ -236,8 +242,11 @@ Object::~Object()
     m_Components.clear();
 }
 
+uint32_t Object::s_StructureStamp = 1;
+
 void Object::ComponentsChanged()
 {
+    ++s_StructureStamp;
     if (m_OwnerScene)
     {
         m_OwnerScene->InvalidateComponentsCache();
@@ -258,6 +267,10 @@ void Object::RemoveComponent(Component* comp)
 
 void Object::RemoveComponentNow(Component* comp)
 {
+    if (LifecycleManager* updating = LifecycleManager::s_Updating)
+    {
+        updating->ForgetUpdate(comp);
+    }
     m_Components.erase(std::remove(m_Components.begin(), m_Components.end(), comp), m_Components.end());
 #ifdef DEKI_EDITOR
     Internal::ForgetComponentData(comp);
@@ -282,6 +295,7 @@ void Object::AddChild(Object* child)
 
     m_Children.push_back(child);
     child->m_Parent = this;
+    ++s_StructureStamp;
 
     // Propagate scene to child (always update if different, handles stale/dangling pointers)
     if (m_OwnerScene && child->m_OwnerScene != m_OwnerScene)
@@ -306,6 +320,7 @@ void Object::RemoveChild(Object* child)
         (*it)->m_Parent = nullptr;
         (*it)->MarkWorldTransformDirty();  // Parent changed, world transform needs recalc
         m_Children.erase(it);
+        ++s_StructureStamp;
     }
 }
 
@@ -360,6 +375,7 @@ void Object::InsertChildAt(Object* child, size_t index)
     }
 
     m_Children.insert(m_Children.begin() + index, child);
+    ++s_StructureStamp;
     child->m_Parent = this;
 
     // Propagate scene to child (always update if different, handles stale/dangling pointers)
@@ -787,6 +803,7 @@ int Internal::DetachComponent(Object& object, Component* component)
         if (comps[i] == component)
         {
             comps.erase(comps.begin() + static_cast<std::ptrdiff_t>(i));
+            ++Object::s_StructureStamp;
             return static_cast<int>(i);
         }
     }
@@ -806,6 +823,7 @@ void Internal::ReattachComponent(Object& object, Component* component, size_t in
         index = comps.size();
     }
     comps.insert(comps.begin() + static_cast<std::ptrdiff_t>(index), component);
+    ++Object::s_StructureStamp;
 }
 
 Component* Object::AddComponent(const std::string& typeName)
@@ -836,6 +854,7 @@ Component* Object::AddComponent(const std::string& typeName)
     {
         comp->SetOwner(this);
         m_Components.push_back(comp);
+        ++s_StructureStamp;
     }
     return comp;
 }

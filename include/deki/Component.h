@@ -159,7 +159,9 @@ public:
     /// True when LoadAssets() should be called.
     virtual bool NeedsAssetLoading() const { return false; }
 
-    /// True when RuntimeUpdate() should be called each frame.
+    /// True when RuntimeUpdate() should be called each frame. Asked when the
+    /// scene's objects or components change, not every frame: a component
+    /// with work only at times answers true, and returns early at others.
     virtual bool NeedsRuntimeUpdate() const { return false; }
 
     /// Reads this component's fields from the MessagePack map the parser is
