@@ -21,6 +21,10 @@ and package DLLs has its own numbered history in
 - **Reflection ABI 26.** `IInputSystem` gained the two functions above at its
   end. Packages built before this are refused at load and rebuilt.
 
+## 0.60.1 - 2026-12-18
+
+No engine changes; released with the editor's 0.60.1.
+
 ## 0.60.0 - 2026-12-13
 
 ### Added
