@@ -20,6 +20,24 @@ and package DLLs has its own numbered history in
   `NeedsRuntimeUpdate()` is asked then, not every frame.
 - **Reflection ABI 26.** `IInputSystem` gained the two functions above at its
   end. Packages built before this are refused at load and rebuilt.
+- **The first build of a build folder no longer generates the reflection code
+  twice.** The configure has to generate it, and the first build then made all
+  of it again. It is still made again when a header, the compiler or a flag
+  changed in between (`cmake/DekiReflectionCodegenStep.cmake`).
+- `cmake/DekiPrecompiledHeader.cmake`: tells a build whether its compiler can be
+  trusted with a precompiled header. One that Windows may move in memory fails
+  to load it at random.
+- `cmake/DekiCompilerCache.cmake`: sends a build's compiles through ccache,
+  next to the editor or on PATH, set up so the same source in another build
+  folder or project is found again. Its settings go on ccache's command line,
+  so a ccache the user set up keeps its own. With Clang it turns off the
+  time stamp in precompiled headers, which made every clean build's headers
+  new to the cache (a web build missed 407 of its 476 compiles). MSVC builds
+  keep their compiles as they are; only the reflection generator, which is
+  GCC, goes through the cache there.
+- **The reflection generator's compile is kept by the compiler cache** when
+  the build has one: it is compiled and linked as two steps, and a configure
+  with nothing new for it takes a second instead of about fifteen.
 
 ## 0.60.1 - 2026-12-18
 
