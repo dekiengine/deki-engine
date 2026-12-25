@@ -4,6 +4,14 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
+## Unreleased
+
+### Changed
+- **References are resolved through a list of ids.** Each `ObjectRef` of a page
+  shown for the first time, or of a spawned scene, walked the whole scene for
+  its object: 185 ms on an ESP32-P4 for a room of a home dashboard. While many
+  are resolved together the engine looks them up in a sorted list instead.
+
 ## 0.70.0 - 2026-12-20
 
 ### Added

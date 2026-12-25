@@ -76,6 +76,7 @@ list(APPEND DEKI_CORE_SOURCES
     src/Engine.cpp
     src/Storage.cpp
     src/LifecycleManager.cpp
+    src/RefIndex.cpp
     src/Scene.cpp
     src/SceneSystem.cpp
     src/SceneMessagePack.cpp

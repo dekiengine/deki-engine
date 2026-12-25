@@ -20,6 +20,7 @@
 #include <deki/SceneMessagePack.h>
 #include "MissingComponent.h"
 #include "ObjectInternal.h"
+#include "RefIndex.h"
 #include "reflection/FormerTypeIds.h"
 #include <deki/Time.h>
 #include <deki/assets/AssetManager.h>
@@ -519,6 +520,7 @@ Object* Scene::Instantiate(Scene* targetScene, [[maybe_unused]] float x, [[maybe
     // Resolve ObjectRefs immediately so they're available before the next lifecycle tick
     // (some components spawn objects in Start() and need their refs already resolved
     // when their Start() body runs in the same frame).
+    const RefIndex index(targetScene, root);
     VisitSubtree(root,
                  [targetScene](Object* obj)
                  {
@@ -712,6 +714,14 @@ Object* Scene::FindDekiObject(const std::string& name)
 
 Object* Scene::FindDekiObject(uint32_t id)
 {
+    if (RefIndex* index = RefIndex::Of(this))
+    {
+        Object* found = nullptr;
+        if (index->Find(id, found))
+        {
+            return found;
+        }
+    }
     for (auto* obj : m_Objects)
     {
         Object* found = FindLiveInSubtree(obj, [id](Object* o) { return o->GetId() == id; });

@@ -1,4 +1,5 @@
 #include "LifecycleManager.h"
+#include "RefIndex.h"
 
 #include <deki/Scene.h>
 #include <deki/Object.h>
@@ -175,6 +176,7 @@ void LifecycleManager::ProcessInternalAwake(Scene* scene)
     // Iterate a snapshot: GetActiveComponents() is the live cache, rebuilt
     // lazily, and user code below can create or destroy objects that rebuild
     // it mid-iteration. New components are handled on a later pass.
+    const RefIndex index(scene);
     ScratchSnapshot scratch(m_SnapshotScratch, m_SnapshotScratchInUse);
     std::vector<Component*>& snapshot = scratch.Get();
     snapshot.assign(scene->GetActiveComponents().begin(), scene->GetActiveComponents().end());

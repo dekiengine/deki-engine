@@ -350,6 +350,7 @@ public:
 private:
     friend class Scene;
     friend class LifecycleManager;
+    friend class RefIndex;
     void MarkPendingDestroy() { m_Flags |= kFlagPendingDestroy; }
     // Tells the scene its list of active components is out of date.
     void ComponentsChanged();
