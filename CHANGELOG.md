@@ -4,7 +4,7 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
-## Unreleased
+## 0.71.0 - 2026-12-26
 
 ### Changed
 - **References are resolved through a list of ids.** Each `ObjectRef` of a page
