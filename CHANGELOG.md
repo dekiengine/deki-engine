@@ -4,6 +4,14 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
+## Unreleased
+
+### Added
+- **A host can send a mouse's right and middle button and its wheel**
+  (`deki/HostMouse.h`), as the editor's Play view does. The input package sets
+  what takes them. The reflection ABI is unchanged: a package from before it
+  loads as it is.
+
 ## 0.71.0 - 2026-12-26
 
 ### Changed

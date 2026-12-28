@@ -97,6 +97,7 @@ list(APPEND DEKI_CORE_SOURCES
     src/settings/CoreProjectSettings.cpp
     src/settings/UnitProjectSettings.cpp
     src/BootSplash.cpp
+    src/HostMouse.cpp
     src/PlatformSetupComponent.cpp
     src/ScreenAnchor.cpp
     src/SetupComponent.cpp
