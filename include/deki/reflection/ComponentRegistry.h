@@ -47,8 +47,8 @@ public:
     // ========================================================================
     // Compact field tables, on every platform including devices.
     //
-    // ComponentMeta is editor-only (display names, tooltips, ranges). Devices
-    // still need to find a field by name for data-driven systems, so codegen
+    // ComponentMeta (display names, tooltips, ranges) is not in most device
+    // builds (DEKI_HAS_DESCRIPTIONS). Devices still need to find a field by name for data-driven systems, so codegen
     // also emits one flat FieldRef table per concrete component (own and
     // inherited fields) and registers it here. 8 bytes per field, in flash.
     // ========================================================================

@@ -7,6 +7,13 @@ and package DLLs has its own numbered history in
 ## Unreleased
 
 ### Added
+- **A device build can carry the descriptions** of components and graph nodes:
+  names, tooltips, ranges, enum values (`DEKI_HAS_DESCRIPTIONS`). They were the
+  editor's alone. A package that draws an editor on the device asks for them
+  with a feature whose `buildDefine` is `DEKI_FEATURE_DESCRIPTIONS`; other
+  builds stay as small as they were.
+- `AssetManager::FindGuidByKey`: the GUID of the asset at a path, or "" and no
+  warning when there is none.
 - **A host can send a mouse's right and middle button and its wheel**
   (`deki/HostMouse.h`), as the editor's Play view does. The input package sets
   what takes them. The reflection ABI is unchanged: a package from before it

@@ -12,7 +12,7 @@ extern const ::Deki::ComponentTypeInfo DekiGen_Deki_PlatformSetupComponent_TypeI
 extern const ::Deki::ComponentTypeInfo DekiGen_Deki_ScreenAnchor_TypeInfo;
 extern const ::Deki::ComponentTypeInfo DekiGen_Deki_SetupComponent_TypeInfo;
 extern const ::Deki::ComponentTypeInfo DekiGen_Deki_UnitProjectSettings_TypeInfo;
-#ifdef DEKI_EDITOR
+#ifdef DEKI_HAS_DESCRIPTIONS
 extern const ::Deki::ComponentMeta DekiGen_Deki_CoreProjectSettings_Meta;
 extern const ::Deki::ComponentMeta DekiGen_Deki_PlatformSetupComponent_Meta;
 extern const ::Deki::ComponentMeta DekiGen_Deki_ScreenAnchor_Meta;
@@ -43,12 +43,14 @@ void DekiCoreRegisterComponents() {
     registry.RegisterFields(DekiGen_Deki_ScreenAnchor_TypeInfo.typeId, DekiGen_Deki_ScreenAnchor_TypeInfo.fields, DekiGen_Deki_ScreenAnchor_TypeInfo.fieldCount);
     registry.RegisterFields(DekiGen_Deki_SetupComponent_TypeInfo.typeId, DekiGen_Deki_SetupComponent_TypeInfo.fields, DekiGen_Deki_SetupComponent_TypeInfo.fieldCount);
     registry.RegisterFields(DekiGen_Deki_UnitProjectSettings_TypeInfo.typeId, DekiGen_Deki_UnitProjectSettings_TypeInfo.fields, DekiGen_Deki_UnitProjectSettings_TypeInfo.fieldCount);
-#ifdef DEKI_EDITOR
+#ifdef DEKI_HAS_DESCRIPTIONS
     registry.Register(&DekiGen_Deki_CoreProjectSettings_Meta);
     registry.Register(&DekiGen_Deki_PlatformSetupComponent_Meta);
     registry.Register(&DekiGen_Deki_ScreenAnchor_Meta);
     registry.Register(&DekiGen_Deki_SetupComponent_Meta);
     registry.Register(&DekiGen_Deki_UnitProjectSettings_Meta);
+#endif
+#ifdef DEKI_EDITOR
     ::Deki::SettingsRegistry::Instance().Register(DekiGen_Deki_CoreProjectSettings_Meta.settingsSection, &DekiGen_Deki_CoreProjectSettings_Meta);
     ::Deki::SettingsRegistry::Instance().Register(DekiGen_Deki_UnitProjectSettings_Meta.settingsSection, &DekiGen_Deki_UnitProjectSettings_Meta);
 #endif

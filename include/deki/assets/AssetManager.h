@@ -182,6 +182,10 @@ public:
     /// while this logs the size and returns false.
     static bool ReadWholeFile(const std::string& path, Buffer<uint8_t>& out, Memory::Region region);
 
+    /// The GUID for a "path:type" key (such as "scenes/Demo:Scene"), or ""
+    /// when the project has no such asset.
+    std::string FindGuidByKey(const std::string& key) const;
+
 private:
     AssetManager() = default;
     ~AssetManager();
@@ -189,8 +193,8 @@ private:
     AssetManager(const AssetManager&) = delete;
     AssetManager& operator=(const AssetManager&) = delete;
 
-    /// The GUID for a "path:type" key (such as "scenes/Demo:Scene"), or "".
-    /// Not a template, so it can cross the DLL boundary.
+    /// FindGuidByKey with a warning when there is none. Not a template, so it
+    /// can cross the DLL boundary.
     std::string LookupGuidByKey(const std::string& key) const;
 
     // GUID -> file name; prepend m_CacheDirectory for the full path.

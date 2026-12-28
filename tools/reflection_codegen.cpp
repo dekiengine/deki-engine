@@ -1733,8 +1733,8 @@ void emit_component(std::ostream& out, std::string_view srcdir, std::string_view
         out << "};\n\n";
     }
 
-    out << SEP << "\n// Editor Reflection (editor-only)\n" << SEP << "\n\n";
-    out << "#ifdef DEKI_EDITOR\n\n";
+    out << SEP << "\n// Descriptions (the editor, and a build that asks for them)\n" << SEP << "\n\n";
+    out << "#ifdef DEKI_HAS_DESCRIPTIONS\n\n";
 
     bool anyEnum = false;
     std::vector<std::string> emittedEnums;  // dedupe: two members of the same enum type share one table
@@ -1962,7 +1962,7 @@ void emit_component(std::ostream& out, std::string_view srcdir, std::string_view
         out << "\n};\n\n";
     }
     out << "extern const ::Deki::ComponentMeta " << G << "_Meta;\n";
-    out << "#endif // DEKI_EDITOR\n\n";
+    out << "#endif // DEKI_HAS_DESCRIPTIONS\n\n";
 
     // ---- The class entry. Constant-initialised (every initializer is a constant
     // expression), so it exists before any static initializer runs and nothing
@@ -1996,10 +1996,10 @@ void emit_component(std::ostream& out, std::string_view srcdir, std::string_view
     {
         out << "    nullptr, 0,\n";
     }
-    out << "#ifdef DEKI_EDITOR\n    &" << G << "_Meta\n#else\n    nullptr\n#endif\n";
+    out << "#ifdef DEKI_HAS_DESCRIPTIONS\n    &" << G << "_Meta\n#else\n    nullptr\n#endif\n";
     out << "};\n\n";
 
-    out << "#ifdef DEKI_EDITOR\n";
+    out << "#ifdef DEKI_HAS_DESCRIPTIONS\n";
     // DEKI_FORMER_NAME table, emitted before the meta that points at it.
     constexpr auto kFormerNames = std::define_static_array(tag_texts_of(COMP, TAG_FORMER_NAME));
     if constexpr (kFormerNames.size() > 0)
@@ -2093,7 +2093,7 @@ void emit_component(std::ostream& out, std::string_view srcdir, std::string_view
     }
     out << "    \"" << package << "\"   // package\n";
     out << "};\n";
-    out << "#endif // DEKI_EDITOR\n\n";
+    out << "#endif // DEKI_HAS_DESCRIPTIONS\n\n";
 }
 
 // ---- DEKI_SERIALIZABLE struct: one device (MessagePack) deserialize case ----
@@ -2484,7 +2484,7 @@ void emit_node(std::ostream& out, std::string_view srcdir, std::string_view pack
     out << "    }\n    return true;\n}\n\n";
 
     // Editor reflection: enum value tables + property table + node meta.
-    out << "#ifdef DEKI_EDITOR\n\n";
+    out << "#ifdef DEKI_HAS_DESCRIPTIONS\n\n";
 
     bool anyEnum = false;
     std::vector<std::string> emittedEnums;  // dedupe: two members of the same enum type share one table
@@ -2810,12 +2810,12 @@ void emit_node(std::ostream& out, std::string_view srcdir, std::string_view pack
     out << "        \"" << package << "\"   // package\n";
     out << "    };\n    return meta;\n}\n\n";
 
-    out << "#endif // DEKI_EDITOR\n\n";
+    out << "#endif // DEKI_HAS_DESCRIPTIONS\n\n";
 
     // Self-registration, inline (build-config-agnostic; no PluginExports.cpp edit).
-    // REGISTER_RUNTIME_NODE -> NodeFactory (all platforms); REGISTER_NODE -> NodeTypeRegistry (editor).
+    // REGISTER_RUNTIME_NODE -> NodeFactory (all platforms); REGISTER_NODE -> NodeTypeRegistry (with descriptions).
     out << "REGISTER_RUNTIME_NODE(" << CLS << ");\n";
-    out << "#ifdef DEKI_EDITOR\n";
+    out << "#ifdef DEKI_HAS_DESCRIPTIONS\n";
     out << "REGISTER_NODE(" << CLS << ");\n";
     out << "#endif\n";
     if (namespaced)
@@ -2833,8 +2833,8 @@ void emit_node_header(std::ostream& out, std::string_view srcdir)
     out << "// Source: " << rel_src(m::source_location_of(NODE).file_name(), srcdir) << "\n";
     out << "// DEKI_NODE: " << CLS << "\n";
     out << "#pragma once\n\n";
-    out << "// GetProperties()/GetPropertyCount()/GetNodeMeta() are defined (editor-only) in\n";
-    out << "// this package's merged *Reflection*.gen.cpp, not here.\n";
+    out << "// GetProperties()/GetPropertyCount()/GetNodeMeta() are defined in\n";
+    out << "// this package's merged *Reflection*.gen.cpp, not here (DEKI_HAS_DESCRIPTIONS).\n";
     out << "// The runtime MessagePack deserialize is a free function declared here so the\n";
     out << "// node factory and the generic NodeGraph loader can call it.\n";
     // Not declared here: these generated headers are included inside the
@@ -2888,15 +2888,17 @@ inline void emit_registration_body(std::ostream& out, std::vector<CompInfo> comp
     {
         out << "extern const ::Deki::ComponentTypeInfo DekiGen_" << c.stem << "_TypeInfo;\n";
     }
-    if (editorRegistries)
+    // In the editor the plugin loader reads a project's descriptions itself, so
+    // the project's own registration hands them over only outside it.
+    const char* const descriptionsGuard = editorRegistries
+                                              ? "#ifdef DEKI_HAS_DESCRIPTIONS\n"
+                                              : "#if defined(DEKI_HAS_DESCRIPTIONS) && !defined(DEKI_EDITOR)\n";
+    out << descriptionsGuard;
+    for (auto& c : comps)
     {
-        out << "#ifdef DEKI_EDITOR\n";
-        for (auto& c : comps)
-        {
-            out << "extern const ::Deki::ComponentMeta DekiGen_" << c.stem << "_Meta;\n";
-        }
-        out << "#endif\n";
+        out << "extern const ::Deki::ComponentMeta DekiGen_" << c.stem << "_Meta;\n";
     }
+    out << "#endif\n";
     if (adapterCount > 0)
     {
         out << "\n// Interface adapter registrations (explicit calls for static-lib builds)\n";
@@ -2948,13 +2950,15 @@ inline void emit_registration_body(std::ostream& out, std::vector<CompInfo> comp
         out << "    registry.RegisterFields(DekiGen_" << c.stem << "_TypeInfo.typeId, DekiGen_" << c.stem
             << "_TypeInfo.fields, DekiGen_" << c.stem << "_TypeInfo.fieldCount);\n";
     }
+    out << descriptionsGuard;
+    for (auto& c : comps)
+    {
+        out << "    registry.Register(&DekiGen_" << c.stem << "_Meta);\n";
+    }
+    out << "#endif\n";
     if (editorRegistries)
     {
         out << "#ifdef DEKI_EDITOR\n";
-        for (auto& c : comps)
-        {
-            out << "    registry.Register(&DekiGen_" << c.stem << "_Meta);\n";
-        }
         for (auto& c : comps)
         {
             if (c.settings)

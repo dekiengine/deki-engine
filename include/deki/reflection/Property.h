@@ -223,10 +223,22 @@ enum class PropertyType : uint8_t {
     PropertyRef // A picked field of a component on an object (see PropertyRef.h)
 };
 
+/// DEKI_HAS_DESCRIPTIONS: this build carries what people read about components
+/// and graph nodes, not only what running them takes: names, tooltips, ranges,
+/// enum values (PropertyInfo, ComponentMeta and the node types' own).
+///
+/// The editor always has them. A device build leaves them out for their size,
+/// unless it draws an editor itself: a package feature whose buildDefine is
+/// DEKI_FEATURE_DESCRIPTIONS turns them on for the whole build when a scene
+/// uses that feature's component.
+#if defined(DEKI_EDITOR) || defined(DEKI_FEATURE_DESCRIPTIONS)
+#define DEKI_HAS_DESCRIPTIONS
+#endif
+
 /// Compact field descriptor, the one piece of reflection on every platform.
 ///
 /// PropertyInfo (below) is the editor's full metadata and is compiled only
-/// under DEKI_EDITOR; it costs too much flash for a device. Devices still need
+/// under DEKI_HAS_DESCRIPTIONS; most devices leave it out for its size. They still need
 /// to know where field X of component Y lives and its type, for data-driven
 /// systems (a state machine writing a property, a tween driving a field). This
 /// struct says that in 8 bytes per field, in flash.
@@ -628,13 +640,13 @@ namespace DekiRefl {
 // There is no kStaticType here, which would need the string hash in the node
 // header. The codegen computes HashString(StaticNodeName) in the .gen.cpp, so
 // node headers do not depend on Component.
-#ifdef DEKI_EDITOR
+#ifdef DEKI_HAS_DESCRIPTIONS
     #define DEKI_NODE_REFLECTION_DECLARATIONS() \
         static const ::Deki::PropertyInfo* GetProperties(); \
         static int GetPropertyCount(); \
         static const ::DekiNodeGraph::DekiNodeMeta& GetNodeMeta();
 #else
-    #define DEKI_NODE_REFLECTION_DECLARATIONS() /* No reflection on embedded */
+    #define DEKI_NODE_REFLECTION_DECLARATIONS() /* No descriptions in this build */
 #endif
 
 #define DEKI_NODE(TypeName, NodeName, Category) \

@@ -383,13 +383,23 @@ const std::string& AssetManager::LookupPath(const std::string& guid) const
 
 std::string AssetManager::LookupGuidByKey(const std::string& key) const
 {
-    DEKI_LOG_INTERNAL("AssetManager::LookupGuidByKey: key='%s'", key.c_str());
+    std::string guid = FindGuidByKey(key);
+    if (guid.empty())
+    {
+        DEKI_LOG_WARNING("AssetManager::LookupGuidByKey: Key not found: '%s'", key.c_str());
+    }
+    return guid;
+}
+
+std::string AssetManager::FindGuidByKey(const std::string& key) const
+{
+    DEKI_LOG_INTERNAL("AssetManager::FindGuidByKey: key='%s'", key.c_str());
 
     // Try JSON-based table first (editor mode)
     auto it = m_GuidToPath.find(key);
     if (it != m_GuidToPath.end())
     {
-        DEKI_LOG_INTERNAL("AssetManager::LookupGuidByKey: Found in JSON table: %s", it->second.c_str());
+        DEKI_LOG_INTERNAL("AssetManager::FindGuidByKey: Found in JSON table: %s", it->second.c_str());
         return it->second;
     }
 
@@ -398,7 +408,7 @@ std::string AssetManager::LookupGuidByKey(const std::string& key) const
     {
         uint32_t hash = AssetLookupTable::HashString(key.c_str());
         const char* foundGuid = AssetLookupTable::Lookup(hash);
-        DEKI_LOG_INTERNAL("AssetManager::LookupGuidByKey: Binary lookup hash=0x%08X, found=%s", hash,
+        DEKI_LOG_INTERNAL("AssetManager::FindGuidByKey: Binary lookup hash=0x%08X, found=%s", hash,
                           foundGuid ? foundGuid : "(null)");
         if (foundGuid)
         {
@@ -407,10 +417,9 @@ std::string AssetManager::LookupGuidByKey(const std::string& key) const
     }
     else
     {
-        DEKI_LOG_INTERNAL("AssetManager::LookupGuidByKey: Binary table not loaded");
+        DEKI_LOG_INTERNAL("AssetManager::FindGuidByKey: Binary table not loaded");
     }
 
-    DEKI_LOG_WARNING("AssetManager::LookupGuidByKey: Key not found: '%s'", key.c_str());
     return "";
 }
 
