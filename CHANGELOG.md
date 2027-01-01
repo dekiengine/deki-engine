@@ -4,6 +4,16 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
+## Unreleased
+
+### Fixed
+- **A game in a browser keeps to the project's target frame rate.** It ran as
+  often as the browser called it. Now it runs on the whole number of screen
+  refreshes nearest the target: for 60, each one at 60 Hz and every second one at
+  120 and 144.
+- A page that was hidden goes on from where it was, and not with one step as long
+  as it was away.
+
 ## 0.72.1 - 2027-01-01
 
 ### Fixed

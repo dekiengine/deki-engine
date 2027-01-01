@@ -11,6 +11,7 @@
 #include <deki/assets/AssetRef.h>
 #include <deki/reflection/ComponentRegistry.h>
 #include "LifecycleManager.h"
+#include "RefreshPacer.h"
 
 #include <deki/providers/FileSystem.h>
 #include <deki/providers/Power.h>
@@ -465,9 +466,15 @@ void Engine::RunMainLoop()
     // frame instead of the loop running them. It does not return from here:
     // the program stays alive between frames.
     emscripten_set_main_loop_arg(
-        [](void* engine)
+        [](void* self)
         {
-            if (!static_cast<Engine*>(engine)->StepMainLoop())
+            static RefreshPacer s_Pacer;
+            Engine* engine = static_cast<Engine*>(self);
+            if (engine->m_Running && !s_Pacer.OnRefresh(Time::GetTimeUs(), 1000000u / engine->m_TargetFps))
+            {
+                return;
+            }
+            if (!engine->StepMainLoop())
             {
                 emscripten_cancel_main_loop();
             }
@@ -520,6 +527,12 @@ bool Engine::StepMainLoop()
     {
         elapsedUs = 1000u;
     }
+#ifdef __EMSCRIPTEN__
+    // A browser calls no frames while the page is hidden. The game goes on
+    // from where it was, and not with one step as long as that.
+    constexpr uint64_t kLongestStepUs = 250000;
+    elapsedUs = std::min(elapsedUs, kLongestStepUs);
+#endif
     // A display that paces frames to its refresh shows each one for a
     // whole number of refreshes, so the game moves on by exactly that:
     // the time measured here wobbles by a millisecond or so around it,
@@ -541,7 +554,8 @@ bool Engine::StepMainLoop()
         m_Display->SetRefreshesPerFrame(RefreshesPerFrame(refreshUs));
     }
 
-#ifndef __EMSCRIPTEN__  // the browser paces the frames it asks for
+    // In a browser, RunMainLoop's RefreshPacer paces the frames.
+#ifndef __EMSCRIPTEN__
     // Frame rate limiting: wait for the frame's deadline. A frame more
     // than a budget late sets the next one from now instead of running
     // the next frames back to back to catch up.
