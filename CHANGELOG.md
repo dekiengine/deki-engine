@@ -4,7 +4,7 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
-## Unreleased
+## 0.72.0 - 2027-01-01
 
 ### Added
 - **A device build can carry the descriptions** of components and graph nodes:
