@@ -4,6 +4,13 @@ Notable changes to the Deki engine core. The reflection ABI between the editor
 and package DLLs has its own numbered history in
 `include/deki/interop/ReflectionAbi.h`, summarised here.
 
+## Unreleased
+
+### Fixed
+- **An emptied `AssetRef` lets its asset go.** `ref = {}` and `ref = nullptr`
+  dropped the pointer but kept the GUID, so the asset was loaded again on the
+  next use and `ReleaseUnusedAssets` kept it in memory.
+
 ## 0.72.0 - 2027-01-01
 
 ### Added

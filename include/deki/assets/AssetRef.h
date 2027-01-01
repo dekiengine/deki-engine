@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <deki/assets/AssetManager.h>
@@ -81,14 +83,23 @@ struct AssetRef : AssetRefBase
     // Loads the asset if needed, to tell whether it exists.
     operator bool() const { return const_cast<AssetRef*>(this)->Get() != nullptr; }
 
-    // Used by the asset manager.
-    AssetRef& operator=(T* p)
+    /// Points it at an asset already in memory. The GUID stays as it was: the
+    /// scene's asset comes back once assets are loaded again.
+    // A template, so that `ref = {}` does not mean a null T*, which would leave
+    // the GUID behind.
+    template <typename U>
+        requires std::convertible_to<U*, T*>
+    AssetRef& operator=(U* p)
     {
         ptr = p;
         auto* mgr = Deki::AssetManager::Get();
         cachedEpoch = mgr ? mgr->GetEpoch() : 0;
         return *this;
     }
+
+    /// Empties it, as `ref = {}` does: it names no asset any more, so
+    /// Engine::ReleaseUnusedAssets can free the one it had.
+    AssetRef& operator=(std::nullptr_t) { return *this = AssetRef(); }
 
     bool operator==(const T* other) const { return Get() == other; }
     bool operator!=(const T* other) const { return Get() != other; }
